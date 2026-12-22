@@ -18,10 +18,13 @@ html,body{margin:0;height:100%;background:#fff}
 @media(prefers-color-scheme:dark){html,body{background:#141414}}
 body{padding-top:env(safe-area-inset-top);box-sizing:border-box}
 iframe{display:block;border:0;width:100%;height:100%}
+.nudge{height:1px}
+html{overscroll-behavior:none}
 </style>
 </head>
 <body>
 <iframe src="https://script.google.com/macros/s/AKfycbwTBjXjqEaY7pLtDvi1S7xcIVN5Er_iYwxiluG9oCYboa5pO63BKitnKpnbF58gU_hf/exec" title="Our Table" allow="clipboard-read; clipboard-write; screen-wake-lock"></iframe>
+<div class="nudge"></div>
 <script>
 // Keep the screen on while the app is open. iPhone allows this only after a tap, so the app sends a message on each tap.
 let lock = null, asking = false;
@@ -31,7 +34,13 @@ async function stayAwake(){
   try { lock = await navigator.wakeLock.request('screen'); } catch(e) {}
   asking = false;
 }
-addEventListener('message', e => { if (e.data && e.data.ourTable === 'awake') stayAwake(); });
+// Tapping the iPhone status bar scrolls this page to 0. The page rests 1px down so that tap can be noticed and passed to the app.
+let app = null;
+const rest = () => scrollTo(0, 1);
+addEventListener('message', e => { if (e.data && e.data.ourTable === 'awake') { app = e.source; stayAwake(); } });
+addEventListener('scroll', () => { if (scrollY <= 0) { if (app) app.postMessage({ourTable:'top'}, '*'); setTimeout(rest, 400); } }, {passive:true});
+addEventListener('load', rest);
+rest();
 document.addEventListener('visibilitychange', stayAwake);
 stayAwake();
 </script>
